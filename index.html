@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TRAZO V — Pedidos</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0b1120; color: #f8fafc; margin: 0; padding: 16px; }
+    .card { max-width: 440px; margin: auto; background: #1e293b; padding: 22px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); border: 1px solid #334155; }
+    .brand { text-align: center; margin-bottom: 18px; }
+    .logo-svg { width: 52px; height: 52px; margin-bottom: 6px; }
+    h2 { margin: 0; letter-spacing: 3px; font-size: 22px; font-weight: 800; color: #ffffff; }
+    p.sub { color: #94a3b8; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; margin: 4px 0 0; }
+    label { display: block; font-size: 12px; color: #cbd5e1; margin: 12px 0 4px; font-weight: 600; }
+    input, select, textarea { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; font-size: 15px; outline: none; }
+    input:focus, select:focus, textarea:focus { border-color: #f59e0b; }
+    .total-box { margin-top: 16px; background: #0f172a; border: 1px solid #f59e0b; border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
+    .total-label { font-size: 13px; color: #cbd5e1; font-weight: 600; }
+    .total-note { font-size: 11px; color: #94a3b8; display: block; margin-top: 2px; }
+    .total-val { font-size: 24px; font-weight: 800; color: #f59e0b; }
+    button { width: 100%; padding: 13px; margin-top: 16px; border: none; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
+    .btn-save { background: #ffffff; color: #0f172a; }
+    .btn-save:disabled { background: #64748b; color: #e2e8f0; cursor: not-allowed; }
+    .btn-wa { background: #22c55e; color: #052e16; display: none; margin-top: 12px; text-decoration: none; text-align: center; padding: 13px; border-radius: 8px; font-weight: bold; font-size: 15px; box-sizing: border-box; }
+    .resumen-box { display: none; margin-top: 14px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.5; color: #e2e8f0; }
+    .resumen-box strong { color: #f59e0b; }
+    #estado { text-align: center; margin-top: 12px; font-size: 14px; color: #38bdf8; min-height: 20px; }
+    .error-msg { color: #f87171 !important; }
+    .ok-msg { color: #4ade80 !important; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <svg class="logo-svg" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="4" y="4" width="92" height="92" rx="18" fill="#0F172A" stroke="#F59E0B" stroke-width="3"/>
+        <path d="M24 28L50 76L76 28H63L50 53L37 28H24Z" fill="#FFFFFF"/>
+        <path d="M44 28L50 40L56 28H44Z" fill="#F59E0B"/>
+      </svg>
+      <h2>TRAZO V</h2>
+      <p class="sub">Architectural Fit • Pedidos</p>
+    </div>
+
+    <label>Nombre completo</label>
+    <input type="text" id="cliente" placeholder="Ej. Carlos Mendoza">
+
+    <label>DNI / Documento de identidad</label>
+    <input type="text" id="dni" placeholder="Ej. 75493228 (DNI o CE)" maxlength="12">
+
+    <label>WhatsApp (9 dígitos)</label>
+    <input type="tel" id="whatsapp" placeholder="999888777" inputmode="numeric">
+
+    <label>Destino</label>
+    <select id="destino">
+      <option value="Lima">Lima</option>
+      <option value="Provincia">Provincia</option>
+    </select>
+
+    <label>Dirección / Agencia (Shalom u Olva)</label>
+    <textarea id="direccion" rows="2" placeholder="Distrito, calle y referencia"></textarea>
+
+    <label>Talla</label>
+    <select id="talla">
+      <option value="M">M</option>
+      <option value="L">L</option>
+    </select>
+
+    <label>Cantidad de Packs Trío (S/ 120 c/u)</label>
+    <select id="cantidad">
+      <option value="1">1 Pack (3 polos) — S/ 120</option>
+      <option value="2">2 Packs (6 polos) — S/ 240</option>
+      <option value="3">3 Packs (9 polos) — S/ 360</option>
+      <option value="4">4 Packs (12 polos) — S/ 480</option>
+      <option value="5">5 Packs (15 polos) — S/ 600</option>
+    </select>
+
+    <div class="total-box">
+      <div>
+        <span class="total-label" id="totalDetalle">Total (1 pack × S/ 120)</span>
+        <span class="total-note">Envío se coordina por WhatsApp</span>
+      </div>
+      <div class="total-val" id="totalDisplay">S/ 120</div>
+    </div>
+
+    <button type="button" id="btnGuardar" class="btn-save">Confirmar Pedido</button>
+    <div id="estado"></div>
+
+    <div id="resumenBox" class="resumen-box"></div>
+    <a id="btnWa" class="btn-wa" target="_blank" rel="noopener noreferrer">Enviar mi Pedido a TRAZO V por WhatsApp</a>
+  </div>
+
+  <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyO21fo5KA1tMKWoj6tot-twPMaM4SxWMtesi6YPJ2e5Wsfe8GO2PmUT82M5gFORH63ng/exec';
+    const PRECIO_FIJO = 120;
+    const MI_WHATSAPP = '981759991';
+
+    const selCantidad = document.getElementById('cantidad');
+    const totalDisplay = document.getElementById('totalDisplay');
+    const totalDetalle = document.getElementById('totalDetalle');
+    const btnGuardar = document.getElementById('btnGuardar');
+    const estadoDiv = document.getElementById('estado');
+    const resumenBox = document.getElementById('resumenBox');
+    const btnWa = document.getElementById('btnWa');
+
+    function esc(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function actualizarTotal() {
+      const c = Number(selCantidad.value) || 1;
+      const t = c * PRECIO_FIJO;
+      totalDisplay.textContent = 'S/ ' + t;
+      totalDetalle.textContent = 'Total (' + c + (c === 1 ? ' pack' : ' packs') + ' × S/ ' + PRECIO_FIJO + ')';
+    }
+
+    selCantidad.addEventListener('change', actualizarTotal);
+    actualizarTotal();
+
+    btnGuardar.addEventListener('click', function() {
+      let waLimpio = document.getElementById('whatsapp').value.replace(/\D/g, '');
+      if (waLimpio.length === 11 && waLimpio.startsWith('51')) {
+        waLimpio = waLimpio.slice(2);
+      }
+
+      const datos = {
+        cliente: document.getElementById('cliente').value.trim(),
+        dni: document.getElementById('dni').value.replace(/[^a-zA-Z0-9-]/g, '').toUpperCase(),
+        whatsapp: waLimpio,
+        destino: document.getElementById('destino').value,
+        direccion: document.getElementById('direccion').value.trim(),
+        talla: document.getElementById('talla').value,
+        cantidad: Number(selCantidad.value) || 1
+      };
+
+      if (!datos.cliente || !datos.dni || datos.whatsapp.length < 9) {
+        estadoDiv.className = 'error-msg';
+        estadoDiv.textContent = 'Completa tu nombre, DNI/documento y WhatsApp de 9 dígitos.';
+        return;
+      }
+
+      if (SCRIPT_URL.includes('PEGA_AQUI')) {
+        estadoDiv.className = 'error-msg';
+        estadoDiv.textContent = 'Falta pegar tu URL /exec del puente en SCRIPT_URL.';
+        return;
+      }
+
+      const total = datos.cantidad * PRECIO_FIJO;
+      btnGuardar.disabled = true;
+      btnGuardar.textContent = 'Procesando pedido...';
+      estadoDiv.className = '';
+      estadoDiv.textContent = 'Registrando tu pedido...';
+      resumenBox.style.display = 'none';
+      btnWa.style.display = 'none';
+
+      fetch(SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(datos)
+      })
+      .then(function() {
+        btnGuardar.disabled = false;
+        btnGuardar.textContent = 'Confirmar Pedido';
+        estadoDiv.className = 'ok-msg';
+        estadoDiv.textContent = 'Pedido registrado. Toca el botón verde para enviar tu resumen:';
+
+        resumenBox.innerHTML =
+          '<strong>Resumen de tu Pedido:</strong><br>' +
+          '• Cliente: ' + esc(datos.cliente) + '<br>' +
+          '• DNI / Doc.: ' + esc(datos.dni) + '<br>' +
+          '• WhatsApp: ' + esc(datos.whatsapp) + '<br>' +
+          '• Producto: Pack Trío (3 polos) x' + datos.cantidad + '<br>' +
+          '• Talla: ' + esc(datos.talla) + ' | Destino: ' + esc(datos.destino) + '<br>' +
+          '• Dirección: ' + esc(datos.direccion || 'Por confirmar') + '<br>' +
+          '• <strong>Subtotal: S/ ' + total + '</strong><br>' +
+          '• Yape/Plin: <strong>' + MI_WHATSAPP + '</strong>';
+        resumenBox.style.display = 'block';
+
+        const textoNegocio =
+`*Nuevo Pedido — TRAZO V*
+
+Hola TRAZO V, acabo de registrar mi pedido:
+
+• *Nombre:* ${datos.cliente}
+• *DNI / Doc.:* ${datos.dni}
+• *WhatsApp:* ${datos.whatsapp}
+• *Producto:* Pack Trío (3 polos) x${datos.cantidad}
+• *Talla:* ${datos.talla}
+• *Destino:* ${datos.destino}
+• *Dirección / Agencia:* ${datos.direccion || 'Por confirmar'}
+• *Subtotal productos:* S/ ${total}
+
+Quedo atento para coordinar el costo de envío y realizar el pago por Yape/Plin al *${MI_WHATSAPP}*.`;
+
+        const urlWa = 'https://api.whatsapp.com/send?phone=51' + MI_WHATSAPP + '&text=' + encodeURIComponent(textoNegocio);
+        btnWa.href = urlWa;
+        btnWa.style.display = 'block';
+        try { window.open(urlWa, '_blank'); } catch (e) {}
+      })
+      .catch(function() {
+        btnGuardar.disabled = false;
+        btnGuardar.textContent = 'Confirmar Pedido';
+        estadoDiv.className = 'error-msg';
+        estadoDiv.textContent = 'No se pudo conectar. Revisa tu internet e inténtalo de nuevo.';
+      });
+    });
+  </script>
+</body>
+</html>
