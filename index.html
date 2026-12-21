@@ -17,7 +17,7 @@
     select:disabled, button:disabled { opacity: 0.6; cursor: not-allowed; }
     .hidden { display: none; }
     .info-chip { margin-top: 6px; font-size: 12px; color: #cbd5e1; background: #0f172a; border: 1px solid #334155; padding: 7px 10px; border-radius: 8px; }
-    .stock-badge { margin-top: 6px; font-size: 12px; font-weight: 600; }
+    .stock-badge { margin-top: 6px; font-size: 12px; font-weight: 600; min-height: 16px; }
     .stock-ok { color: #4ade80; }
     .stock-low { color: #fbbf24; }
     .stock-out { color: #f87171; }
@@ -31,7 +31,7 @@
     .btn-wa { background: #22c55e; color: #052e16; display: none; margin-top: 12px; text-decoration: none; text-align: center; padding: 13px; border-radius: 8px; font-weight: bold; font-size: 15px; box-sizing: border-box; }
     .resumen-box { display: none; margin-top: 14px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.5; color: #e2e8f0; }
     .resumen-box strong { color: #f59e0b; }
-    #estado { text-align: center; margin-top: 12px; font-size: 14px; color: #38bdf8; min-height: 20px; }
+    #estado { text-align: center; margin-top: 12px; font-size: 13px; line-height: 1.4; color: #38bdf8; min-height: 20px; }
     .error-msg { color: #f87171 !important; }
     .ok-msg { color: #4ade80 !important; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -110,6 +110,7 @@
 
     let CATALOGO = [];
     let MI_WHATSAPP = '981759991';
+    let modoBoton = 'cargando'; // 'cargando' | 'reintentar' | 'agotado' | 'pedir'
 
     const selDrop = document.getElementById('drop');
     const packInfo = document.getElementById('packInfo');
@@ -134,16 +135,38 @@
         .replace(/'/g, '&#39;');
     }
 
+    function parsearRespuestaJSON(texto) {
+      try {
+        return JSON.parse(texto);
+      } catch (e) {
+        const pareceHtml = /^\s*</.test(texto || '');
+        if (pareceHtml) {
+          throw new Error('El servidor devolvió una página en vez de datos. Verifica que el puente tenga doGet publicado como Nueva versión y con acceso: Cualquier usuario.');
+        }
+        throw new Error('Respuesta inesperada del servidor.');
+      }
+    }
+
+    function fetchConTimeout(url, options, ms) {
+      if (typeof AbortController === 'undefined') {
+        return fetch(url, options);
+      }
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), ms || 20000);
+      const opts = Object.assign({}, options, { signal: controller.signal });
+      return fetch(url, opts).finally(() => clearTimeout(timer));
+    }
+
     function dropActual() {
       return CATALOGO.find(d => d.id === selDrop.value) || null;
     }
 
     function obtenerDisponible(drop, talla, color) {
       if (!drop || !talla) return 0;
-      if (drop.tipo.toLowerCase() === 'pack') {
-        return Number(drop.dispPorTalla[talla] || 0);
+      if (String(drop.tipo || '').toLowerCase() === 'pack') {
+        return Number((drop.dispPorTalla && drop.dispPorTalla[talla]) || 0);
       }
-      return Number(drop.dispPorColorTalla[color + '|' + talla] || 0);
+      return Number((drop.dispPorColorTalla && drop.dispPorColorTalla[color + '|' + talla]) || 0);
     }
 
     function setOptions(selectEl, items) {
@@ -165,7 +188,7 @@
         totalDisplay.textContent = d ? 'S/ 0' : 'S/ —';
         return;
       }
-      const esPack = d.tipo.toLowerCase() === 'pack';
+      const esPack = String(d.tipo || '').toLowerCase() === 'pack';
       const etiqueta = esPack ? (cant === 1 ? 'pack' : 'packs') : (cant === 1 ? 'unidad' : 'unidades');
       totalDetalle.textContent = 'Total (' + cant + ' ' + etiqueta + ' × S/ ' + d.precio + ')';
       totalDisplay.textContent = 'S/ ' + (cant * d.precio);
@@ -176,13 +199,14 @@
       if (!d) {
         selCantidad.disabled = true;
         stockBadge.textContent = '';
+        modoBoton = 'agotado';
         btnGuardar.disabled = true;
         btnGuardar.textContent = 'No disponible';
         actualizarTotal();
         return;
       }
 
-      const esPack = d.tipo.toLowerCase() === 'pack';
+      const esPack = String(d.tipo || '').toLowerCase() === 'pack';
       const disp = obtenerDisponible(d, selTalla.value, esPack ? '' : selColor.value);
 
       if (disp <= 0) {
@@ -190,6 +214,7 @@
         selCantidad.disabled = true;
         stockBadge.className = 'stock-badge stock-out';
         stockBadge.textContent = 'Agotado temporalmente en esta variante.';
+        modoBoton = 'agotado';
         btnGuardar.disabled = true;
         btnGuardar.textContent = 'Sin stock disponible';
         actualizarTotal();
@@ -221,6 +246,7 @@
         stockBadge.textContent = disp + ' disponible(s) ahora.';
       }
 
+      modoBoton = 'pedir';
       btnGuardar.disabled = false;
       btnGuardar.textContent = 'Confirmar Pedido';
       actualizarTotal();
@@ -229,8 +255,9 @@
     function renderTallas(tallaPrevia, cantidadPrevia) {
       const d = dropActual();
       if (!d) return;
-      const esPack = d.tipo.toLowerCase() === 'pack';
-      const opts = d.tallas.map(t => {
+      const esPack = String(d.tipo || '').toLowerCase() === 'pack';
+      const tallas = Array.isArray(d.tallas) ? d.tallas : [];
+      const opts = tallas.map(t => {
         const disp = obtenerDisponible(d, t, esPack ? '' : selColor.value);
         return {
           value: t,
@@ -238,12 +265,12 @@
         };
       });
       setOptions(selTalla, opts);
-      selTalla.disabled = false;
+      selTalla.disabled = !tallas.length;
 
-      if (tallaPrevia && d.tallas.indexOf(tallaPrevia) >= 0) {
+      if (tallaPrevia && tallas.indexOf(tallaPrevia) >= 0) {
         selTalla.value = tallaPrevia;
       } else {
-        const primeraConStock = d.tallas.find(t => obtenerDisponible(d, t, esPack ? '' : selColor.value) > 0);
+        const primeraConStock = tallas.find(t => obtenerDisponible(d, t, esPack ? '' : selColor.value) > 0);
         if (primeraConStock) selTalla.value = primeraConStock;
       }
 
@@ -261,16 +288,17 @@
         return;
       }
 
-      const esPack = d.tipo.toLowerCase() === 'pack';
+      const esPack = String(d.tipo || '').toLowerCase() === 'pack';
+      const colores = Array.isArray(d.colores) ? d.colores : [];
       if (esPack) {
         colorWrap.classList.add('hidden');
         packInfo.classList.remove('hidden');
-        packInfo.textContent = 'Incluye ' + d.polosXUnid + ' polos (' + d.colores.join(', ') + ')';
+        packInfo.textContent = 'Incluye ' + (d.polosXUnid || colores.length || 3) + ' polos (' + colores.join(', ') + ')';
       } else {
         packInfo.classList.add('hidden');
         colorWrap.classList.remove('hidden');
-        setOptions(selColor, d.colores.map(c => ({ value: c, label: c })));
-        if (colorPrevio && d.colores.indexOf(colorPrevio) >= 0) {
+        setOptions(selColor, colores.map(c => ({ value: c, label: c })));
+        if (colorPrevio && colores.indexOf(colorPrevio) >= 0) {
           selColor.value = colorPrevio;
         }
       }
@@ -279,32 +307,31 @@
     }
 
     function cargarCatalogo(silencioso) {
-      if (SCRIPT_URL.includes('PEGA_AQUI')) {
-        estadoDiv.className = 'error-msg';
-        estadoDiv.textContent = 'https://script.google.com/macros/s/AKfycbyO21fo5KA1tMKWoj6tot-twPMaM4SxWMtesi6YPJ2e5Wsfe8GO2PmUT82M5gFORH63ng/exec';
-        btnGuardar.disabled = true;
-        btnGuardar.textContent = 'Configuración pendiente';
-        return;
-      }
-
       const prevDrop = selDrop.value;
       const prevColor = selColor.value;
       const prevTalla = selTalla.value;
       const prevCant = selCantidad.value;
 
       if (!silencioso) {
+        modoBoton = 'cargando';
+        setOptions(selDrop, [{ value: '', label: 'Cargando catálogo...' }]);
+        selDrop.disabled = true;
+        btnGuardar.disabled = true;
+        btnGuardar.textContent = 'Cargando productos...';
         estadoDiv.className = '';
         estadoDiv.textContent = 'Actualizando catálogo y stock...';
       }
 
-      fetch(SCRIPT_URL + '?action=catalogo&t=' + Date.now(), {
+      fetchConTimeout(SCRIPT_URL + '?action=catalogo&t=' + Date.now(), {
         method: 'GET',
+        redirect: 'follow',
         credentials: 'omit'
-      })
-      .then(r => r.json())
-      .then(data => {
+      }, 20000)
+      .then(r => r.text())
+      .then(texto => {
+        const data = parsearRespuestaJSON(texto);
         if (!data || !data.ok) {
-          throw new Error((data && data.error) || 'Respuesta inválida del servidor.');
+          throw new Error((data && data.error) || 'No se pudo leer el catálogo.');
         }
 
         CATALOGO = Array.isArray(data.catalogo) ? data.catalogo : [];
@@ -335,11 +362,20 @@
         if (!silencioso) estadoDiv.textContent = '';
       })
       .catch(err => {
+        const msg = err && err.name === 'AbortError'
+          ? 'El servidor tardó demasiado en responder. Revisa tu conexión e inténtalo de nuevo.'
+          : ((err && err.message) || 'Error de conexión al cargar el catálogo.');
+
         if (!silencioso) {
+          setOptions(selDrop, [{ value: '', label: 'Error al cargar el catálogo' }]);
+          selDrop.disabled = true;
           estadoDiv.className = 'error-msg';
-          estadoDiv.textContent = 'No se pudo cargar el catálogo: ' + err.message;
-          btnGuardar.disabled = true;
-          btnGuardar.textContent = 'Reintentar (recarga la página)';
+          estadoDiv.textContent = msg;
+          modoBoton = 'reintentar';
+          btnGuardar.disabled = false;
+          btnGuardar.textContent = 'Reintentar carga';
+        } else if (CATALOGO.length) {
+          renderCantidadYStock(prevCant);
         }
       });
     }
@@ -350,10 +386,15 @@
     selCantidad.addEventListener('change', actualizarTotal);
 
     btnGuardar.addEventListener('click', function() {
-      const d = dropActual();
-      if (!d) return;
+      if (modoBoton === 'reintentar') {
+        cargarCatalogo(false);
+        return;
+      }
 
-      const esPack = d.tipo.toLowerCase() === 'pack';
+      const d = dropActual();
+      if (!d || modoBoton !== 'pedir') return;
+
+      const esPack = String(d.tipo || '').toLowerCase() === 'pack';
       let waLimpio = document.getElementById('whatsapp').value.replace(/\D/g, '');
       if (waLimpio.length === 11 && waLimpio.startsWith('51')) {
         waLimpio = waLimpio.slice(2);
@@ -383,6 +424,7 @@
         return;
       }
 
+      modoBoton = 'cargando';
       btnGuardar.disabled = true;
       btnGuardar.textContent = 'Verificando stock y registrando...';
       estadoDiv.className = '';
@@ -390,17 +432,20 @@
       resumenBox.style.display = 'none';
       btnWa.style.display = 'none';
 
-      fetch(SCRIPT_URL, {
+      fetchConTimeout(SCRIPT_URL, {
         method: 'POST',
+        redirect: 'follow',
         credentials: 'omit',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(datos)
-      })
-      .then(r => r.json())
-      .then(res => {
+      }, 25000)
+      .then(r => r.text())
+      .then(texto => {
+        const res = parsearRespuestaJSON(texto);
         if (!res || !res.ok) {
           estadoDiv.className = 'error-msg';
           estadoDiv.textContent = (res && res.error) || 'No se pudo registrar el pedido.';
+          renderCantidadYStock(datos.cantidad);
           cargarCatalogo(true);
           return;
         }
@@ -445,14 +490,14 @@ Quedo atento para coordinar el costo de envío y realizar el pago por Yape/Plin 
         btnWa.style.display = 'block';
         try { window.open(urlWa, '_blank'); } catch (e) {}
 
-        // Actualiza el stock en pantalla sin borrar el resumen
         cargarCatalogo(true);
       })
-      .catch(() => {
-        btnGuardar.disabled = false;
-        btnGuardar.textContent = 'Confirmar Pedido';
+      .catch(err => {
+        renderCantidadYStock(datos.cantidad);
         estadoDiv.className = 'error-msg';
-        estadoDiv.textContent = 'No se pudo confirmar la respuesta del servidor. Revisa tu conexión o escríbenos por WhatsApp antes de reintentar.';
+        estadoDiv.textContent = (err && err.name === 'AbortError')
+          ? 'La respuesta tardó demasiado. Revisa tu conexión o escríbenos por WhatsApp antes de reintentar.'
+          : 'No se pudo confirmar la respuesta del servidor. Revisa tu conexión o escríbenos por WhatsApp antes de reintentar.';
       });
     });
 
