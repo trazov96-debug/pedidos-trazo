@@ -14,19 +14,27 @@
     label { display: block; font-size: 12px; color: #cbd5e1; margin: 12px 0 4px; font-weight: 600; }
     input, select, textarea { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; font-size: 15px; outline: none; }
     input:focus, select:focus, textarea:focus { border-color: #f59e0b; }
+    select:disabled, button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .hidden { display: none; }
+    .info-chip { margin-top: 6px; font-size: 12px; color: #cbd5e1; background: #0f172a; border: 1px solid #334155; padding: 7px 10px; border-radius: 8px; }
+    .stock-badge { margin-top: 6px; font-size: 12px; font-weight: 600; }
+    .stock-ok { color: #4ade80; }
+    .stock-low { color: #fbbf24; }
+    .stock-out { color: #f87171; }
     .total-box { margin-top: 16px; background: #0f172a; border: 1px solid #f59e0b; border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
     .total-label { font-size: 13px; color: #cbd5e1; font-weight: 600; }
     .total-note { font-size: 11px; color: #94a3b8; display: block; margin-top: 2px; }
     .total-val { font-size: 24px; font-weight: 800; color: #f59e0b; }
     button { width: 100%; padding: 13px; margin-top: 16px; border: none; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
     .btn-save { background: #ffffff; color: #0f172a; }
-    .btn-save:disabled { background: #64748b; color: #e2e8f0; cursor: not-allowed; }
+    .btn-save:disabled { background: #64748b; color: #e2e8f0; }
     .btn-wa { background: #22c55e; color: #052e16; display: none; margin-top: 12px; text-decoration: none; text-align: center; padding: 13px; border-radius: 8px; font-weight: bold; font-size: 15px; box-sizing: border-box; }
     .resumen-box { display: none; margin-top: 14px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.5; color: #e2e8f0; }
     .resumen-box strong { color: #f59e0b; }
     #estado { text-align: center; margin-top: 12px; font-size: 14px; color: #38bdf8; min-height: 20px; }
     .error-msg { color: #f87171 !important; }
     .ok-msg { color: #4ade80 !important; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   </style>
 </head>
 <body>
@@ -41,48 +49,56 @@
       <p class="sub">Architectural Fit • Pedidos</p>
     </div>
 
-    <label>Nombre completo</label>
+    <label for="drop">Producto / Drop</label>
+    <select id="drop" disabled>
+      <option value="">Cargando catálogo...</option>
+    </select>
+    <div id="packInfo" class="info-chip hidden"></div>
+
+    <div id="colorWrap" class="hidden">
+      <label for="color">Color</label>
+      <select id="color"></select>
+    </div>
+
+    <div class="grid-2">
+      <div>
+        <label for="talla">Talla</label>
+        <select id="talla" disabled></select>
+      </div>
+      <div>
+        <label for="cantidad">Cantidad</label>
+        <select id="cantidad" disabled></select>
+      </div>
+    </div>
+    <div id="stockBadge" class="stock-badge"></div>
+
+    <label for="cliente">Nombre completo</label>
     <input type="text" id="cliente" placeholder="Ej. Carlos Mendoza">
 
-    <label>DNI / Documento de identidad</label>
+    <label for="dni">DNI / Documento de identidad</label>
     <input type="text" id="dni" placeholder="Ej. 75493228 (DNI o CE)" maxlength="12">
 
-    <label>WhatsApp (9 dígitos)</label>
+    <label for="whatsapp">WhatsApp (9 dígitos)</label>
     <input type="tel" id="whatsapp" placeholder="999888777" inputmode="numeric">
 
-    <label>Destino</label>
+    <label for="destino">Destino</label>
     <select id="destino">
       <option value="Lima">Lima</option>
       <option value="Provincia">Provincia</option>
     </select>
 
-    <label>Dirección / Agencia (Shalom u Olva)</label>
+    <label for="direccion">Dirección / Agencia (Shalom u Olva)</label>
     <textarea id="direccion" rows="2" placeholder="Distrito, calle y referencia"></textarea>
-
-    <label>Talla</label>
-    <select id="talla">
-      <option value="M">M</option>
-      <option value="L">L</option>
-    </select>
-
-    <label>Cantidad de Packs Trío (S/ 120 c/u)</label>
-    <select id="cantidad">
-      <option value="1">1 Pack (3 polos) — S/ 120</option>
-      <option value="2">2 Packs (6 polos) — S/ 240</option>
-      <option value="3">3 Packs (9 polos) — S/ 360</option>
-      <option value="4">4 Packs (12 polos) — S/ 480</option>
-      <option value="5">5 Packs (15 polos) — S/ 600</option>
-    </select>
 
     <div class="total-box">
       <div>
-        <span class="total-label" id="totalDetalle">Total (1 pack × S/ 120)</span>
+        <span class="total-label" id="totalDetalle">Total</span>
         <span class="total-note">Envío se coordina por WhatsApp</span>
       </div>
-      <div class="total-val" id="totalDisplay">S/ 120</div>
+      <div class="total-val" id="totalDisplay">S/ —</div>
     </div>
 
-    <button type="button" id="btnGuardar" class="btn-save">Confirmar Pedido</button>
+    <button type="button" id="btnGuardar" class="btn-save" disabled>Cargando productos...</button>
     <div id="estado"></div>
 
     <div id="resumenBox" class="resumen-box"></div>
@@ -90,13 +106,20 @@
   </div>
 
   <script>
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyO21fo5KA1tMKWoj6tot-twPMaM4SxWMtesi6YPJ2e5Wsfe8GO2PmUT82M5gFORH63ng/exec';
-    const PRECIO_FIJO = 120;
-    const MI_WHATSAPP = '981759991';
+    const SCRIPT_URL = 'PEGA_AQUI_TU_URL_EXEC_DEL_PUENTE';
 
+    let CATALOGO = [];
+    let MI_WHATSAPP = '981759991';
+
+    const selDrop = document.getElementById('drop');
+    const packInfo = document.getElementById('packInfo');
+    const colorWrap = document.getElementById('colorWrap');
+    const selColor = document.getElementById('color');
+    const selTalla = document.getElementById('talla');
     const selCantidad = document.getElementById('cantidad');
-    const totalDisplay = document.getElementById('totalDisplay');
+    const stockBadge = document.getElementById('stockBadge');
     const totalDetalle = document.getElementById('totalDetalle');
+    const totalDisplay = document.getElementById('totalDisplay');
     const btnGuardar = document.getElementById('btnGuardar');
     const estadoDiv = document.getElementById('estado');
     const resumenBox = document.getElementById('resumenBox');
@@ -111,30 +134,241 @@
         .replace(/'/g, '&#39;');
     }
 
-    function actualizarTotal() {
-      const c = Number(selCantidad.value) || 1;
-      const t = c * PRECIO_FIJO;
-      totalDisplay.textContent = 'S/ ' + t;
-      totalDetalle.textContent = 'Total (' + c + (c === 1 ? ' pack' : ' packs') + ' × S/ ' + PRECIO_FIJO + ')';
+    function dropActual() {
+      return CATALOGO.find(d => d.id === selDrop.value) || null;
     }
 
+    function obtenerDisponible(drop, talla, color) {
+      if (!drop || !talla) return 0;
+      if (drop.tipo.toLowerCase() === 'pack') {
+        return Number(drop.dispPorTalla[talla] || 0);
+      }
+      return Number(drop.dispPorColorTalla[color + '|' + talla] || 0);
+    }
+
+    function setOptions(selectEl, items) {
+      selectEl.innerHTML = '';
+      items.forEach(item => {
+        const opt = document.createElement('option');
+        opt.value = item.value;
+        opt.textContent = item.label;
+        if (item.disabled) opt.disabled = true;
+        selectEl.appendChild(opt);
+      });
+    }
+
+    function actualizarTotal() {
+      const d = dropActual();
+      const cant = Number(selCantidad.value) || 0;
+      if (!d || cant <= 0) {
+        totalDetalle.textContent = 'Total';
+        totalDisplay.textContent = d ? 'S/ 0' : 'S/ —';
+        return;
+      }
+      const esPack = d.tipo.toLowerCase() === 'pack';
+      const etiqueta = esPack ? (cant === 1 ? 'pack' : 'packs') : (cant === 1 ? 'unidad' : 'unidades');
+      totalDetalle.textContent = 'Total (' + cant + ' ' + etiqueta + ' × S/ ' + d.precio + ')';
+      totalDisplay.textContent = 'S/ ' + (cant * d.precio);
+    }
+
+    function renderCantidadYStock(cantidadPrevia) {
+      const d = dropActual();
+      if (!d) {
+        selCantidad.disabled = true;
+        stockBadge.textContent = '';
+        btnGuardar.disabled = true;
+        btnGuardar.textContent = 'No disponible';
+        actualizarTotal();
+        return;
+      }
+
+      const esPack = d.tipo.toLowerCase() === 'pack';
+      const disp = obtenerDisponible(d, selTalla.value, esPack ? '' : selColor.value);
+
+      if (disp <= 0) {
+        setOptions(selCantidad, [{ value: '0', label: '0 — Agotado' }]);
+        selCantidad.disabled = true;
+        stockBadge.className = 'stock-badge stock-out';
+        stockBadge.textContent = 'Agotado temporalmente en esta variante.';
+        btnGuardar.disabled = true;
+        btnGuardar.textContent = 'Sin stock disponible';
+        actualizarTotal();
+        return;
+      }
+
+      const maxSel = Math.min(10, disp);
+      const opts = [];
+      const unidad = esPack ? 'Pack' : 'Unid.';
+      for (let i = 1; i <= maxSel; i++) {
+        const polos = i * (Number(d.polosXUnid) || 1);
+        const sufijo = esPack ? ' (' + polos + ' polos)' : '';
+        opts.push({
+          value: String(i),
+          label: i + ' ' + unidad + sufijo + ' — S/ ' + (i * d.precio)
+        });
+      }
+      setOptions(selCantidad, opts);
+      selCantidad.disabled = false;
+      if (cantidadPrevia && Number(cantidadPrevia) <= maxSel) {
+        selCantidad.value = String(cantidadPrevia);
+      }
+
+      if (disp <= 2) {
+        stockBadge.className = 'stock-badge stock-low';
+        stockBadge.textContent = '¡Últimas ' + disp + ' disponible(s)!';
+      } else {
+        stockBadge.className = 'stock-badge stock-ok';
+        stockBadge.textContent = disp + ' disponible(s) ahora.';
+      }
+
+      btnGuardar.disabled = false;
+      btnGuardar.textContent = 'Confirmar Pedido';
+      actualizarTotal();
+    }
+
+    function renderTallas(tallaPrevia, cantidadPrevia) {
+      const d = dropActual();
+      if (!d) return;
+      const esPack = d.tipo.toLowerCase() === 'pack';
+      const opts = d.tallas.map(t => {
+        const disp = obtenerDisponible(d, t, esPack ? '' : selColor.value);
+        return {
+          value: t,
+          label: disp > 0 ? t + ' (' + disp + ' disp.)' : t + ' — Agotado'
+        };
+      });
+      setOptions(selTalla, opts);
+      selTalla.disabled = false;
+
+      if (tallaPrevia && d.tallas.indexOf(tallaPrevia) >= 0) {
+        selTalla.value = tallaPrevia;
+      } else {
+        const primeraConStock = d.tallas.find(t => obtenerDisponible(d, t, esPack ? '' : selColor.value) > 0);
+        if (primeraConStock) selTalla.value = primeraConStock;
+      }
+
+      renderCantidadYStock(cantidadPrevia);
+    }
+
+    function renderVariantes(colorPrevio, tallaPrevia, cantidadPrevia) {
+      const d = dropActual();
+      if (!d) {
+        packInfo.classList.add('hidden');
+        colorWrap.classList.add('hidden');
+        selTalla.disabled = true;
+        selCantidad.disabled = true;
+        renderCantidadYStock();
+        return;
+      }
+
+      const esPack = d.tipo.toLowerCase() === 'pack';
+      if (esPack) {
+        colorWrap.classList.add('hidden');
+        packInfo.classList.remove('hidden');
+        packInfo.textContent = 'Incluye ' + d.polosXUnid + ' polos (' + d.colores.join(', ') + ')';
+      } else {
+        packInfo.classList.add('hidden');
+        colorWrap.classList.remove('hidden');
+        setOptions(selColor, d.colores.map(c => ({ value: c, label: c })));
+        if (colorPrevio && d.colores.indexOf(colorPrevio) >= 0) {
+          selColor.value = colorPrevio;
+        }
+      }
+
+      renderTallas(tallaPrevia, cantidadPrevia);
+    }
+
+    function cargarCatalogo(silencioso) {
+      if (SCRIPT_URL.includes('PEGA_AQUI')) {
+        estadoDiv.className = 'error-msg';
+        estadoDiv.textContent = 'https://script.google.com/macros/s/AKfycbyO21fo5KA1tMKWoj6tot-twPMaM4SxWMtesi6YPJ2e5Wsfe8GO2PmUT82M5gFORH63ng/exec';
+        btnGuardar.disabled = true;
+        btnGuardar.textContent = 'Configuración pendiente';
+        return;
+      }
+
+      const prevDrop = selDrop.value;
+      const prevColor = selColor.value;
+      const prevTalla = selTalla.value;
+      const prevCant = selCantidad.value;
+
+      if (!silencioso) {
+        estadoDiv.className = '';
+        estadoDiv.textContent = 'Actualizando catálogo y stock...';
+      }
+
+      fetch(SCRIPT_URL + '?action=catalogo&t=' + Date.now(), {
+        method: 'GET',
+        credentials: 'omit'
+      })
+      .then(r => r.json())
+      .then(data => {
+        if (!data || !data.ok) {
+          throw new Error((data && data.error) || 'Respuesta inválida del servidor.');
+        }
+
+        CATALOGO = Array.isArray(data.catalogo) ? data.catalogo : [];
+        if (data.miWhatsApp) MI_WHATSAPP = data.miWhatsApp;
+
+        if (!CATALOGO.length) {
+          setOptions(selDrop, [{ value: '', label: 'Sin productos activos por ahora' }]);
+          selDrop.disabled = true;
+          renderVariantes();
+          if (!silencioso) {
+            estadoDiv.className = '';
+            estadoDiv.textContent = 'Por el momento no hay Drops activos.';
+          }
+          return;
+        }
+
+        setOptions(selDrop, CATALOGO.map(d => ({
+          value: d.id,
+          label: d.nombre + ' — S/ ' + d.precio
+        })));
+        selDrop.disabled = false;
+
+        if (prevDrop && CATALOGO.some(d => d.id === prevDrop)) {
+          selDrop.value = prevDrop;
+        }
+        renderVariantes(prevColor, prevTalla, silencioso ? null : prevCant);
+
+        if (!silencioso) estadoDiv.textContent = '';
+      })
+      .catch(err => {
+        if (!silencioso) {
+          estadoDiv.className = 'error-msg';
+          estadoDiv.textContent = 'No se pudo cargar el catálogo: ' + err.message;
+          btnGuardar.disabled = true;
+          btnGuardar.textContent = 'Reintentar (recarga la página)';
+        }
+      });
+    }
+
+    selDrop.addEventListener('change', () => renderVariantes());
+    selColor.addEventListener('change', () => renderTallas(selTalla.value));
+    selTalla.addEventListener('change', () => renderCantidadYStock());
     selCantidad.addEventListener('change', actualizarTotal);
-    actualizarTotal();
 
     btnGuardar.addEventListener('click', function() {
+      const d = dropActual();
+      if (!d) return;
+
+      const esPack = d.tipo.toLowerCase() === 'pack';
       let waLimpio = document.getElementById('whatsapp').value.replace(/\D/g, '');
       if (waLimpio.length === 11 && waLimpio.startsWith('51')) {
         waLimpio = waLimpio.slice(2);
       }
 
       const datos = {
+        idDrop: d.id,
+        color: esPack ? 'Pack Completo' : selColor.value,
+        talla: selTalla.value,
+        cantidad: Number(selCantidad.value) || 0,
         cliente: document.getElementById('cliente').value.trim(),
         dni: document.getElementById('dni').value.replace(/[^a-zA-Z0-9-]/g, '').toUpperCase(),
         whatsapp: waLimpio,
         destino: document.getElementById('destino').value,
-        direccion: document.getElementById('direccion').value.trim(),
-        talla: document.getElementById('talla').value,
-        cantidad: Number(selCantidad.value) || 1
+        direccion: document.getElementById('direccion').value.trim()
       };
 
       if (!datos.cliente || !datos.dni || datos.whatsapp.length < 9) {
@@ -143,30 +377,38 @@
         return;
       }
 
-      if (SCRIPT_URL.includes('PEGA_AQUI')) {
+      if (datos.cantidad < 1) {
         estadoDiv.className = 'error-msg';
-        estadoDiv.textContent = 'Falta pegar tu URL /exec del puente en SCRIPT_URL.';
+        estadoDiv.textContent = 'No hay stock disponible para esta selección.';
         return;
       }
 
-      const total = datos.cantidad * PRECIO_FIJO;
       btnGuardar.disabled = true;
-      btnGuardar.textContent = 'Procesando pedido...';
+      btnGuardar.textContent = 'Verificando stock y registrando...';
       estadoDiv.className = '';
-      estadoDiv.textContent = 'Registrando tu pedido...';
+      estadoDiv.textContent = 'Procesando tu pedido...';
       resumenBox.style.display = 'none';
       btnWa.style.display = 'none';
 
       fetch(SCRIPT_URL, {
         method: 'POST',
-        mode: 'no-cors',
         credentials: 'omit',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify(datos)
       })
-      .then(function() {
-        btnGuardar.disabled = false;
-        btnGuardar.textContent = 'Confirmar Pedido';
+      .then(r => r.json())
+      .then(res => {
+        if (!res || !res.ok) {
+          estadoDiv.className = 'error-msg';
+          estadoDiv.textContent = (res && res.error) || 'No se pudo registrar el pedido.';
+          cargarCatalogo(true);
+          return;
+        }
+
+        const waFinal = res.miWhatsApp || MI_WHATSAPP;
+        const esPackRes = String(res.tipo || '').toLowerCase() === 'pack';
+        const detalleProd = res.dropNombre + (esPackRes ? ' x' + res.cantidad + ' pack(s)' : ' (' + res.color + ') x' + res.cantidad);
+
         estadoDiv.className = 'ok-msg';
         estadoDiv.textContent = 'Pedido registrado. Toca el botón verde para enviar tu resumen:';
 
@@ -175,11 +417,11 @@
           '• Cliente: ' + esc(datos.cliente) + '<br>' +
           '• DNI / Doc.: ' + esc(datos.dni) + '<br>' +
           '• WhatsApp: ' + esc(datos.whatsapp) + '<br>' +
-          '• Producto: Pack Trío (3 polos) x' + datos.cantidad + '<br>' +
-          '• Talla: ' + esc(datos.talla) + ' | Destino: ' + esc(datos.destino) + '<br>' +
+          '• Producto: ' + esc(detalleProd) + '<br>' +
+          '• Talla: ' + esc(res.talla) + ' | Destino: ' + esc(datos.destino) + '<br>' +
           '• Dirección: ' + esc(datos.direccion || 'Por confirmar') + '<br>' +
-          '• <strong>Subtotal: S/ ' + total + '</strong><br>' +
-          '• Yape/Plin: <strong>' + MI_WHATSAPP + '</strong>';
+          '• <strong>Subtotal: S/ ' + esc(res.total) + '</strong><br>' +
+          '• Yape/Plin: <strong>' + esc(waFinal) + '</strong>';
         resumenBox.style.display = 'block';
 
         const textoNegocio =
@@ -190,26 +432,31 @@ Hola TRAZO V, acabo de registrar mi pedido:
 • *Nombre:* ${datos.cliente}
 • *DNI / Doc.:* ${datos.dni}
 • *WhatsApp:* ${datos.whatsapp}
-• *Producto:* Pack Trío (3 polos) x${datos.cantidad}
-• *Talla:* ${datos.talla}
+• *Producto:* ${detalleProd}
+• *Talla:* ${res.talla}
 • *Destino:* ${datos.destino}
 • *Dirección / Agencia:* ${datos.direccion || 'Por confirmar'}
-• *Subtotal productos:* S/ ${total}
+• *Subtotal productos:* S/ ${res.total}
 
-Quedo atento para coordinar el costo de envío y realizar el pago por Yape/Plin al *${MI_WHATSAPP}*.`;
+Quedo atento para coordinar el costo de envío y realizar el pago por Yape/Plin al *${waFinal}*.`;
 
-        const urlWa = 'https://api.whatsapp.com/send?phone=51' + MI_WHATSAPP + '&text=' + encodeURIComponent(textoNegocio);
+        const urlWa = 'https://api.whatsapp.com/send?phone=51' + waFinal + '&text=' + encodeURIComponent(textoNegocio);
         btnWa.href = urlWa;
         btnWa.style.display = 'block';
         try { window.open(urlWa, '_blank'); } catch (e) {}
+
+        // Actualiza el stock en pantalla sin borrar el resumen
+        cargarCatalogo(true);
       })
-      .catch(function() {
+      .catch(() => {
         btnGuardar.disabled = false;
         btnGuardar.textContent = 'Confirmar Pedido';
         estadoDiv.className = 'error-msg';
-        estadoDiv.textContent = 'No se pudo conectar. Revisa tu internet e inténtalo de nuevo.';
+        estadoDiv.textContent = 'No se pudo confirmar la respuesta del servidor. Revisa tu conexión o escríbenos por WhatsApp antes de reintentar.';
       });
     });
+
+    cargarCatalogo(false);
   </script>
 </body>
 </html>
