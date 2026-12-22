@@ -73,13 +73,13 @@
     <div id="stockBadge" class="stock-badge"></div>
 
     <label for="cliente">Nombre completo</label>
-    <input type="text" id="cliente" placeholder="Ej. Carlos Mendoza">
+    <input type="text" id="cliente" placeholder="Ej. Carlos Mendoza" autocomplete="name">
 
     <label for="dni">DNI / Documento de identidad</label>
     <input type="text" id="dni" placeholder="Ej. 75493228 (DNI o CE)" maxlength="12">
 
     <label for="whatsapp">WhatsApp (9 dígitos)</label>
-    <input type="tel" id="whatsapp" placeholder="999888777" inputmode="numeric">
+    <input type="tel" id="whatsapp" placeholder="999888777" inputmode="numeric" maxlength="11">
 
     <label for="destino">Destino</label>
     <select id="destino">
@@ -127,7 +127,7 @@
     const btnWa = document.getElementById('btnWa');
 
     function esc(str) {
-      return String(str)
+      return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -234,7 +234,7 @@
       }
       setOptions(selCantidad, opts);
       selCantidad.disabled = false;
-      if (cantidadPrevia && Number(cantidadPrevia) <= maxSel) {
+      if (cantidadPrevia && Number(cantidadPrevia) >= 1 && Number(cantidadPrevia) <= maxSel) {
         selCantidad.value = String(cantidadPrevia);
       }
 
@@ -246,9 +246,11 @@
         stockBadge.textContent = disp + ' disponible(s) ahora.';
       }
 
-      modoBoton = 'pedir';
-      btnGuardar.disabled = false;
-      btnGuardar.textContent = 'Confirmar Pedido';
+      if (modoBoton !== 'cargando') {
+        modoBoton = 'pedir';
+        btnGuardar.disabled = false;
+        btnGuardar.textContent = 'Confirmar Pedido';
+      }
       actualizarTotal();
     }
 
@@ -340,6 +342,7 @@
         if (!CATALOGO.length) {
           setOptions(selDrop, [{ value: '', label: 'Sin productos activos por ahora' }]);
           selDrop.disabled = true;
+          modoBoton = 'agotado';
           renderVariantes();
           if (!silencioso) {
             estadoDiv.className = '';
@@ -357,6 +360,7 @@
         if (prevDrop && CATALOGO.some(d => d.id === prevDrop)) {
           selDrop.value = prevDrop;
         }
+        if (!silencioso) modoBoton = 'pedir';
         renderVariantes(prevColor, prevTalla, silencioso ? null : prevCant);
 
         if (!silencioso) estadoDiv.textContent = '';
@@ -375,14 +379,24 @@
           btnGuardar.disabled = false;
           btnGuardar.textContent = 'Reintentar carga';
         } else if (CATALOGO.length) {
+          modoBoton = 'pedir';
           renderCantidadYStock(prevCant);
         }
       });
     }
 
-    selDrop.addEventListener('change', () => renderVariantes());
-    selColor.addEventListener('change', () => renderTallas(selTalla.value));
-    selTalla.addEventListener('change', () => renderCantidadYStock());
+    selDrop.addEventListener('change', () => {
+      if (modoBoton !== 'cargando') modoBoton = 'pedir';
+      renderVariantes();
+    });
+    selColor.addEventListener('change', () => {
+      if (modoBoton !== 'cargando') modoBoton = 'pedir';
+      renderTallas(selTalla.value);
+    });
+    selTalla.addEventListener('change', () => {
+      if (modoBoton !== 'cargando') modoBoton = 'pedir';
+      renderCantidadYStock();
+    });
     selCantidad.addEventListener('change', actualizarTotal);
 
     btnGuardar.addEventListener('click', function() {
@@ -412,9 +426,15 @@
         direccion: document.getElementById('direccion').value.trim()
       };
 
-      if (!datos.cliente || !datos.dni || datos.whatsapp.length < 9) {
+      if (!datos.cliente || datos.dni.length < 8 || datos.whatsapp.length < 9) {
         estadoDiv.className = 'error-msg';
-        estadoDiv.textContent = 'Completa tu nombre, DNI/documento y WhatsApp de 9 dígitos.';
+        estadoDiv.textContent = 'Completa tu nombre, DNI/documento (mín. 8 dígitos) y WhatsApp de 9 dígitos.';
+        return;
+      }
+
+      if (datos.destino === 'Provincia' && !datos.direccion) {
+        estadoDiv.className = 'error-msg';
+        estadoDiv.textContent = 'Por favor indica la ciudad y agencia (Shalom u Olva) para tu envío a provincia.';
         return;
       }
 
@@ -442,6 +462,8 @@
       .then(r => r.text())
       .then(texto => {
         const res = parsearRespuestaJSON(texto);
+        modoBoton = 'pedir';
+
         if (!res || !res.ok) {
           estadoDiv.className = 'error-msg';
           estadoDiv.textContent = (res && res.error) || 'No se pudo registrar el pedido.';
@@ -474,14 +496,14 @@
 
 Hola TRAZO V, acabo de registrar mi pedido:
 
-• *Nombre:* ${datos.cliente}
-• *DNI / Doc.:* ${datos.dni}
-• *WhatsApp:* ${datos.whatsapp}
-• *Producto:* ${detalleProd}
-• *Talla:* ${res.talla}
-• *Destino:* ${datos.destino}
-• *Dirección / Agencia:* ${datos.direccion || 'Por confirmar'}
-• *Subtotal productos:* S/ ${res.total}
+- *Nombre:* ${datos.cliente}
+- *DNI / Doc.:* ${datos.dni}
+- *WhatsApp:* ${datos.whatsapp}
+- *Producto:* ${detalleProd}
+- *Talla:* ${res.talla}
+- *Destino:* ${datos.destino}
+- *Dirección / Agencia:* ${datos.direccion || 'Por confirmar'}
+- *Subtotal productos:* S/ ${res.total}
 
 Quedo atento para coordinar el costo de envío y realizar el pago por Yape/Plin al *${waFinal}*.`;
 
@@ -490,9 +512,12 @@ Quedo atento para coordinar el costo de envío y realizar el pago por Yape/Plin 
         btnWa.style.display = 'block';
         try { window.open(urlWa, '_blank'); } catch (e) {}
 
+        btnGuardar.disabled = false;
+        btnGuardar.textContent = 'Confirmar otro Pedido';
         cargarCatalogo(true);
       })
       .catch(err => {
+        modoBoton = 'pedir';
         renderCantidadYStock(datos.cantidad);
         estadoDiv.className = 'error-msg';
         estadoDiv.textContent = (err && err.name === 'AbortError')
