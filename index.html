@@ -28,12 +28,13 @@
     button { width: 100%; padding: 13px; margin-top: 16px; border: none; border-radius: 8px; font-weight: bold; font-size: 15px; cursor: pointer; }
     .btn-save { background: #ffffff; color: #0f172a; }
     .btn-save:disabled { background: #64748b; color: #e2e8f0; }
-    .btn-wa { background: #22c55e; color: #052e16; display: none; margin-top: 12px; text-decoration: none; text-align: center; padding: 13px; border-radius: 8px; font-weight: bold; font-size: 15px; box-sizing: border-box; }
-    .resumen-box { display: none; margin-top: 14px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 12px; font-size: 13px; line-height: 1.5; color: #e2e8f0; }
+    .btn-wa { background: #22c55e; color: #052e16; display: none; margin-top: 14px; text-decoration: none; text-align: center; padding: 14px; border-radius: 8px; font-weight: bold; font-size: 15px; box-sizing: border-box; }
+    .btn-nuevo { background: transparent; color: #94a3b8; border: 1px solid #334155; display: none; margin-top: 10px; font-size: 13px; padding: 11px; }
+    .resumen-box { display: none; margin-top: 14px; background: #0f172a; border: 1px solid #334155; border-radius: 10px; padding: 14px; font-size: 13px; line-height: 1.6; color: #e2e8f0; }
     .resumen-box strong { color: #f59e0b; }
-    #estado { text-align: center; margin-top: 12px; font-size: 13px; line-height: 1.4; color: #38bdf8; min-height: 20px; }
+    #estado { text-align: center; margin-top: 12px; font-size: 14px; line-height: 1.4; color: #38bdf8; min-height: 20px; }
     .error-msg { color: #f87171 !important; }
-    .ok-msg { color: #4ade80 !important; }
+    .ok-msg { color: #4ade80 !important; font-weight: 600; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   </style>
 </head>
@@ -49,60 +50,65 @@
       <p class="sub">Architectural Fit • Pedidos</p>
     </div>
 
-    <label for="drop">Producto / Drop</label>
-    <select id="drop" disabled>
-      <option value="">Cargando catálogo...</option>
-    </select>
-    <div id="packInfo" class="info-chip hidden"></div>
+    <!-- TODO EL FORMULARIO ENVUELTO PARA OCULTARSE AL GUARDAR -->
+    <div id="formWrap">
+      <label for="drop">Producto / Drop</label>
+      <select id="drop" disabled>
+        <option value="">Cargando catálogo...</option>
+      </select>
+      <div id="packInfo" class="info-chip hidden"></div>
 
-    <div id="colorWrap" class="hidden">
-      <label for="color">Color</label>
-      <select id="color"></select>
+      <div id="colorWrap" class="hidden">
+        <label for="color">Color</label>
+        <select id="color"></select>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label for="talla">Talla</label>
+          <select id="talla" disabled></select>
+        </div>
+        <div>
+          <label for="cantidad">Cantidad</label>
+          <select id="cantidad" disabled></select>
+        </div>
+      </div>
+      <div id="stockBadge" class="stock-badge"></div>
+
+      <label for="cliente">Nombre completo</label>
+      <input type="text" id="cliente" placeholder="Ej. Carlos Mendoza" autocomplete="name">
+
+      <label for="dni">DNI / Documento de identidad</label>
+      <input type="text" id="dni" placeholder="Ej. 75493228 (DNI o CE)" maxlength="12">
+
+      <label for="whatsapp">WhatsApp (9 dígitos)</label>
+      <input type="tel" id="whatsapp" placeholder="999888777" inputmode="numeric" maxlength="11">
+
+      <label for="destino">Destino</label>
+      <select id="destino">
+        <option value="Lima">Lima</option>
+        <option value="Provincia">Provincia</option>
+      </select>
+
+      <label for="direccion">Dirección / Agencia (Shalom u Olva)</label>
+      <textarea id="direccion" rows="2" placeholder="Distrito, calle y referencia"></textarea>
+
+      <div class="total-box">
+        <div>
+          <span class="total-label" id="totalDetalle">Total</span>
+          <span class="total-note">Envío se coordina por WhatsApp</span>
+        </div>
+        <div class="total-val" id="totalDisplay">S/ —</div>
+      </div>
+
+      <button type="button" id="btnGuardar" class="btn-save" disabled>Cargando productos...</button>
     </div>
 
-    <div class="grid-2">
-      <div>
-        <label for="talla">Talla</label>
-        <select id="talla" disabled></select>
-      </div>
-      <div>
-        <label for="cantidad">Cantidad</label>
-        <select id="cantidad" disabled></select>
-      </div>
-    </div>
-    <div id="stockBadge" class="stock-badge"></div>
-
-    <label for="cliente">Nombre completo</label>
-    <input type="text" id="cliente" placeholder="Ej. Carlos Mendoza" autocomplete="name">
-
-    <label for="dni">DNI / Documento de identidad</label>
-    <input type="text" id="dni" placeholder="Ej. 75493228 (DNI o CE)" maxlength="12">
-
-    <label for="whatsapp">WhatsApp (9 dígitos)</label>
-    <input type="tel" id="whatsapp" placeholder="999888777" inputmode="numeric" maxlength="11">
-
-    <label for="destino">Destino</label>
-    <select id="destino">
-      <option value="Lima">Lima</option>
-      <option value="Provincia">Provincia</option>
-    </select>
-
-    <label for="direccion">Dirección / Agencia (Shalom u Olva)</label>
-    <textarea id="direccion" rows="2" placeholder="Distrito, calle y referencia"></textarea>
-
-    <div class="total-box">
-      <div>
-        <span class="total-label" id="totalDetalle">Total</span>
-        <span class="total-note">Envío se coordina por WhatsApp</span>
-      </div>
-      <div class="total-val" id="totalDisplay">S/ —</div>
-    </div>
-
-    <button type="button" id="btnGuardar" class="btn-save" disabled>Cargando productos...</button>
+    <!-- SOLO ESTA PARTE QUEDA VISIBLE AL CONFIRMAR -->
     <div id="estado"></div>
-
     <div id="resumenBox" class="resumen-box"></div>
     <a id="btnWa" class="btn-wa" target="_blank" rel="noopener noreferrer">Enviar mi Pedido a TRAZO V por WhatsApp</a>
+    <button type="button" id="btnNuevo" class="btn-nuevo">Hacer otro pedido</button>
   </div>
 
   <script>
@@ -112,6 +118,7 @@
     let MI_WHATSAPP = '981759991';
     let modoBoton = 'cargando'; // 'cargando' | 'reintentar' | 'agotado' | 'pedir'
 
+    const formWrap = document.getElementById('formWrap');
     const selDrop = document.getElementById('drop');
     const packInfo = document.getElementById('packInfo');
     const colorWrap = document.getElementById('colorWrap');
@@ -125,6 +132,7 @@
     const estadoDiv = document.getElementById('estado');
     const resumenBox = document.getElementById('resumenBox');
     const btnWa = document.getElementById('btnWa');
+    const btnNuevo = document.getElementById('btnNuevo');
 
     function esc(str) {
       return String(str || '')
@@ -399,6 +407,21 @@
     });
     selCantidad.addEventListener('change', actualizarTotal);
 
+    btnNuevo.addEventListener('click', function() {
+      resumenBox.style.display = 'none';
+      btnWa.style.display = 'none';
+      btnNuevo.style.display = 'none';
+      estadoDiv.className = '';
+      estadoDiv.textContent = '';
+      formWrap.classList.remove('hidden');
+      document.getElementById('cliente').value = '';
+      document.getElementById('dni').value = '';
+      document.getElementById('whatsapp').value = '';
+      document.getElementById('direccion').value = '';
+      modoBoton = 'pedir';
+      renderCantidadYStock(1);
+    });
+
     btnGuardar.addEventListener('click', function() {
       if (modoBoton === 'reintentar') {
         cargarCatalogo(false);
@@ -451,6 +474,7 @@
       estadoDiv.textContent = 'Procesando tu pedido...';
       resumenBox.style.display = 'none';
       btnWa.style.display = 'none';
+      btnNuevo.style.display = 'none';
 
       fetchConTimeout(SCRIPT_URL, {
         method: 'POST',
@@ -475,6 +499,10 @@
         const waFinal = res.miWhatsApp || MI_WHATSAPP;
         const esPackRes = String(res.tipo || '').toLowerCase() === 'pack';
         const detalleProd = res.dropNombre + (esPackRes ? ' x' + res.cantidad + ' pack(s)' : ' (' + res.color + ') x' + res.cantidad);
+
+        // OCULTA EL FORMULARIO Y DEJA SOLO LA CONFIRMACIÓN Y WHATSAPP
+        formWrap.classList.add('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
 
         estadoDiv.className = 'ok-msg';
         estadoDiv.textContent = 'Pedido registrado. Toca el botón verde para enviar tu resumen:';
@@ -510,10 +538,10 @@ Quedo atento para coordinar el costo de envío y realizar el pago por Yape/Plin 
         const urlWa = 'https://api.whatsapp.com/send?phone=51' + waFinal + '&text=' + encodeURIComponent(textoNegocio);
         btnWa.href = urlWa;
         btnWa.style.display = 'block';
+        btnNuevo.style.display = 'block';
+
         try { window.open(urlWa, '_blank'); } catch (e) {}
 
-        btnGuardar.disabled = false;
-        btnGuardar.textContent = 'Confirmar otro Pedido';
         cargarCatalogo(true);
       })
       .catch(err => {
