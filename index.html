@@ -15,7 +15,7 @@
     input, select, textarea { width: 100%; padding: 11px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; box-sizing: border-box; font-size: 15px; outline: none; }
     input:focus, select:focus, textarea:focus { border-color: #f59e0b; }
     select:disabled, button:disabled { opacity: 0.6; cursor: not-allowed; }
-    .hidden { display: none; }
+    .hidden { display: none !important; }
     .info-chip { margin-top: 6px; font-size: 12px; color: #cbd5e1; background: #0f172a; border: 1px solid #334155; padding: 7px 10px; border-radius: 8px; }
     .stock-badge { margin-top: 6px; font-size: 12px; font-weight: 600; min-height: 16px; }
     .stock-ok { color: #4ade80; }
@@ -50,7 +50,7 @@
       <p class="sub">Architectural Fit • Pedidos</p>
     </div>
 
-    <!-- TODO EL FORMULARIO ENVUELTO PARA OCULTARSE AL GUARDAR -->
+    <!-- TODO EL FORMULARIO SE OCULTA AL GUARDAR -->
     <div id="formWrap">
       <label for="drop">Producto / Drop</label>
       <select id="drop" disabled>
@@ -117,6 +117,8 @@
     let CATALOGO = [];
     let MI_WHATSAPP = '981759991';
     let modoBoton = 'cargando'; // 'cargando' | 'reintentar' | 'agotado' | 'pedir'
+    let enviandoPedido = false;
+    let pedidoConfirmado = false;
 
     const formWrap = document.getElementById('formWrap');
     const selDrop = document.getElementById('drop');
@@ -203,6 +205,7 @@
     }
 
     function renderCantidadYStock(cantidadPrevia) {
+      if (pedidoConfirmado) return;
       const d = dropActual();
       if (!d) {
         selCantidad.disabled = true;
@@ -254,7 +257,7 @@
         stockBadge.textContent = disp + ' disponible(s) ahora.';
       }
 
-      if (modoBoton !== 'cargando') {
+      if (!enviandoPedido && modoBoton !== 'cargando') {
         modoBoton = 'pedir';
         btnGuardar.disabled = false;
         btnGuardar.textContent = 'Confirmar Pedido';
@@ -386,7 +389,7 @@
           modoBoton = 'reintentar';
           btnGuardar.disabled = false;
           btnGuardar.textContent = 'Reintentar carga';
-        } else if (CATALOGO.length) {
+        } else if (CATALOGO.length && !pedidoConfirmado) {
           modoBoton = 'pedir';
           renderCantidadYStock(prevCant);
         }
@@ -394,20 +397,22 @@
     }
 
     selDrop.addEventListener('change', () => {
-      if (modoBoton !== 'cargando') modoBoton = 'pedir';
+      if (!enviandoPedido && !pedidoConfirmado) modoBoton = 'pedir';
       renderVariantes();
     });
     selColor.addEventListener('change', () => {
-      if (modoBoton !== 'cargando') modoBoton = 'pedir';
+      if (!enviandoPedido && !pedidoConfirmado) modoBoton = 'pedir';
       renderTallas(selTalla.value);
     });
     selTalla.addEventListener('change', () => {
-      if (modoBoton !== 'cargando') modoBoton = 'pedir';
+      if (!enviandoPedido && !pedidoConfirmado) modoBoton = 'pedir';
       renderCantidadYStock();
     });
     selCantidad.addEventListener('change', actualizarTotal);
 
     btnNuevo.addEventListener('click', function() {
+      pedidoConfirmado = false;
+      enviandoPedido = false;
       resumenBox.style.display = 'none';
       btnWa.style.display = 'none';
       btnNuevo.style.display = 'none';
@@ -423,6 +428,9 @@
     });
 
     btnGuardar.addEventListener('click', function() {
+      // BLOQUEO ABSOLUTO ANTI-DUPLICADOS
+      if (enviandoPedido || pedidoConfirmado) return;
+
       if (modoBoton === 'reintentar') {
         cargarCatalogo(false);
         return;
@@ -467,6 +475,7 @@
         return;
       }
 
+      enviandoPedido = true;
       modoBoton = 'cargando';
       btnGuardar.disabled = true;
       btnGuardar.textContent = 'Verificando stock y registrando...';
@@ -486,9 +495,10 @@
       .then(r => r.text())
       .then(texto => {
         const res = parsearRespuestaJSON(texto);
-        modoBoton = 'pedir';
+        enviandoPedido = false;
 
         if (!res || !res.ok) {
+          modoBoton = 'pedir';
           estadoDiv.className = 'error-msg';
           estadoDiv.textContent = (res && res.error) || 'No se pudo registrar el pedido.';
           renderCantidadYStock(datos.cantidad);
@@ -496,13 +506,15 @@
           return;
         }
 
+        // CANDADO FINAL: oculta TODO el formulario y bloquea nuevos envíos
+        pedidoConfirmado = true;
+        formWrap.classList.add('hidden');
+        btnGuardar.disabled = true;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
         const waFinal = res.miWhatsApp || MI_WHATSAPP;
         const esPackRes = String(res.tipo || '').toLowerCase() === 'pack';
         const detalleProd = res.dropNombre + (esPackRes ? ' x' + res.cantidad + ' pack(s)' : ' (' + res.color + ') x' + res.cantidad);
-
-        // OCULTA EL FORMULARIO Y DEJA SOLO LA CONFIRMACIÓN Y WHATSAPP
-        formWrap.classList.add('hidden');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
 
         estadoDiv.className = 'ok-msg';
         estadoDiv.textContent = 'Pedido registrado. Toca el botón verde para enviar tu resumen:';
@@ -545,6 +557,7 @@ Quedo atento para coordinar el costo de envío y realizar el pago por Yape/Plin 
         cargarCatalogo(true);
       })
       .catch(err => {
+        enviandoPedido = false;
         modoBoton = 'pedir';
         renderCantidadYStock(datos.cantidad);
         estadoDiv.className = 'error-msg';
